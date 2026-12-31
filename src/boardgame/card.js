@@ -49,12 +49,30 @@ export class BoardGameCard extends HTMLElement {
     this._playersFilter = this._config.default_players;
     this._maxMinutes = this._config.default_max_minutes;
     this._content = null;
+    this._hassSig = null;
+    this._gameIds = null;
     if (this._config.zoom === false) this.open = false;
     this._render();
   }
 
+  _gameSources(h) {
+    if (Array.isArray(this._config.games) && this._config.games.length) return [];
+    const now = Date.now();
+    if (!this._gameIds || this._gameReg !== h?.entities || now - this._gameAt >= 5000) {
+      this._gameReg = h?.entities;
+      this._gameAt = now;
+      this._gameIds = Object.keys(h?.states || {}).filter((id) => /(board_game|boardgame|bgg)/i.test(id));
+    }
+    return this._gameIds;
+  }
+
   set hass(hass) {
     this._hass = hass;
+    if (!this._config) return;
+    const ids = this._gameSources(hass);
+    const sig = [hass?.language, Boolean(hass?.themes?.darkMode), ...ids.map((id) => hass?.states?.[id])];
+    if (this._hassSig && sig.length === this._hassSig.length && sig.every((v, i) => v === this._hassSig[i])) return;
+    this._hassSig = sig;
     this._render();
   }
 
