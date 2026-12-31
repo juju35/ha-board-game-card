@@ -42,12 +42,6 @@ export class BoardGameCard extends HTMLElement {
     this._scores = {};
     this._extraPlays = {};
     this.open = false;
-    this._onOutside = (ev) => {
-      if (this.open && !ev.composedPath().includes(this)) {
-        this.open = false;
-        this._render();
-      }
-    };
   }
 
   setConfig(config) {
@@ -73,12 +67,10 @@ export class BoardGameCard extends HTMLElement {
   }
 
   connectedCallback() {
-    document.addEventListener("click", this._onOutside);
     this._render();
   }
 
   disconnectedCallback() {
-    document.removeEventListener("click", this._onOutside);
   }
 
   _fill(className, html) {
