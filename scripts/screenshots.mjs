@@ -2,13 +2,50 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
-const MOCK_PLAYERS = ["Alex", "Sam", "Robin"];
-const MOCK_GAMES = [
-  { name: "Azul", min_players: 2, max_players: 4, duration: 35, plays: 4, last_winner: "Alex" },
-  { name: "7 Wonders", min_players: 3, max_players: 7, duration: 40, plays: 6, last_winner: "Sam" },
-  { name: "Skyjo", min_players: 2, max_players: 8, duration: 30, plays: 8, last_winner: "Robin" },
-  { name: "Catan", min_players: 3, max_players: 4, duration: 75, plays: 3, last_winner: "Alex" },
-];
+// The example of the README, with the states of its entities.
+const MOCK_CFG = {
+  "players": [
+    "Alex",
+    "Sam",
+    "Robin"
+  ],
+  "games": [
+    {
+      "name": "Azul",
+      "min_players": 2,
+      "max_players": 4,
+      "duration": 35,
+      "plays_entity": "counter.azul_plays",
+      "winner_entity": "input_text.azul_winner"
+    },
+    {
+      "name": "7 Wonders",
+      "min_players": 3,
+      "max_players": 7,
+      "duration": 40,
+      "plays": 6,
+      "last_winner": "Sam"
+    },
+    {
+      "name": "Catan",
+      "min_players": 3,
+      "max_players": 4,
+      "duration": 75,
+      "plays": 3,
+      "last_winner": "Alex"
+    }
+  ]
+};
+const MOCK_STATES = {
+  "counter.azul_plays": {
+    "state": "4",
+    "attributes": {}
+  },
+  "input_text.azul_winner": {
+    "state": "Alex",
+    "attributes": {}
+  }
+};
 
 mkdirSync("screenshots", { recursive: true });
 const browser = await chromium.launch({
@@ -32,6 +69,8 @@ try {
     });
   });
 
+  // The captures do not follow the calendar.
+  await page.clock.setFixedTime(new Date("2027-01-02T10:00:00"));
   await page.goto("https://boardgame.test/");
   await page.evaluate(() => {
     customElements.define(
@@ -47,23 +86,28 @@ try {
   });
 
   const shots = [
-    ["shelf", "board-game-card", { layout: "shelf", players: MOCK_PLAYERS, games: MOCK_GAMES }],
-    ["table", "board-game-card", { layout: "table", players: MOCK_PLAYERS, games: MOCK_GAMES }],
-    ["scoreboard", "board-game-card", { layout: "scoreboard", players: MOCK_PLAYERS, games: MOCK_GAMES }],
-    ["mini", "board-game-mini-card", { layout: "shelf", players: MOCK_PLAYERS, games: MOCK_GAMES }],
+    ["shelf", "board-game-card", { ...MOCK_CFG, layout: "shelf" }],
+    ["table", "board-game-card", { ...MOCK_CFG, layout: "table" }],
+    ["scoreboard", "board-game-card", { ...MOCK_CFG, layout: "scoreboard" }],
+    ["mini", "board-game-mini-card", { ...MOCK_CFG, layout: "shelf" }],
   ];
 
   for (const [name, tag, config] of shots) {
     for (const dark of [false, true]) {
       await page.evaluate(
-        async ({ tag, config, dark }) => {
+        async ({ tag, config, dark, states }) => {
           document.body.style.setProperty("--bg", dark ? "#11151b" : "#eef1f5");
           document.body.style.setProperty("--card-background-color", dark ? "#1c2128" : "#ffffff");
           document.body.style.setProperty("--primary-text-color", dark ? "#e6ebf2" : "#1c222b");
           document.body.style.setProperty("--secondary-text-color", dark ? "#9aa6b5" : "#5a6577");
           const el = document.createElement(tag);
           el.setConfig(config);
-          el.hass = { language: "en", states: {}, themes: { darkMode: dark } };
+          const hass = {
+            language: "en",
+            states,
+            themes: { darkMode: dark },
+          };
+          el.hass = hass;
           document.getElementById("root").replaceChildren(el);
           await new Promise((r) => setTimeout(r, 80));
           const freeze = (root) => {
@@ -75,7 +119,7 @@ try {
           };
           freeze(document);
         },
-        { tag, config, dark },
+        { tag, config, dark, states: MOCK_STATES },
       );
 
       const out = `screenshots/${name}${dark ? "-dark" : ""}.png`;
