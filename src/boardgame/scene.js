@@ -18,7 +18,7 @@ export function boardGameScene({ layout, night, uid }) {
   const id = (n) => `${uid}${n}`;
 
   if (layout === "table") {
-    return `<svg class="scene" viewBox="0 0 520 90" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    return `<svg class="scene" viewBox="0 0 520 90" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
       <rect width="520" height="82" fill="${night ? "#18231e" : "#eef4f0"}"/>
       <g transform="translate(340,26)">
         <rect y="20" width="120" height="36" rx="4" fill="#1b5e3a" stroke="#7c5432" stroke-width="2"/>
@@ -32,7 +32,7 @@ export function boardGameScene({ layout, night, uid }) {
   }
 
   if (layout === "scoreboard") {
-    return `<svg class="scene" viewBox="0 0 520 90" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+    return `<svg class="scene" viewBox="0 0 520 90" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
       <defs>
         <pattern id="${id("sb")}" width="48" height="8" patternUnits="userSpaceOnUse">
           <rect width="48" height="8" fill="${night ? "#4a3520" : "#c29a68"}"/>
@@ -56,7 +56,7 @@ export function boardGameScene({ layout, night, uid }) {
     </svg>`;
   }
 
-  return `<svg class="scene" viewBox="0 0 520 90" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+  return `<svg class="scene" viewBox="0 0 520 90" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
     <defs>
       <pattern id="${id("sh")}" width="52" height="8" patternUnits="userSpaceOnUse">
         <rect width="52" height="8" fill="${night ? "#4f3722" : "#a87948"}"/>
