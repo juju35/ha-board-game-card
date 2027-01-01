@@ -1,8 +1,8 @@
 import { CardBase, esc } from "./base.js";
-import { keepSaved, loadSaved } from "./saved.js";
+import { followSaved, keepSaved, loadSaved } from "./saved.js";
 import { BG_ICONS, boardGameScene, svgPath, zoomButton } from "./scene.js";
 import { BG_CSS } from "./styles.js";
-import { filterGames, findGames, normalizeConfig, normalizeGames, rankScores } from "./model.js";
+import { filterGames, findGames, normalizeConfig, normalizeGames, rankScores, readScores } from "./model.js";
 
 export class BoardGameCard extends CardBase {
   static prefix = "bg";
@@ -33,7 +33,25 @@ export class BoardGameCard extends CardBase {
     this._playersFilter = default_players;
     this._maxMinutes = default_max_minutes;
     this._key = `board-game-card:${JSON.stringify(players)}`;
-    this._scores = loadSaved(this._key) ?? {};
+    this._scores = readScores(loadSaved(this._key));
+  }
+
+  // The same game on two cards, or in two tabs, is one game.
+  _sync() {
+    if (!this.isConnected || this._followed === this._key) return;
+    this._release();
+    this._followed = this._key;
+    this._unfollow = followSaved(this._key, (value) => {
+      this._scores = readScores(value);
+      this._render();
+    });
+    this._scores = readScores(loadSaved(this._key));
+  }
+
+  _release() {
+    this._unfollow?.();
+    this._unfollow = null;
+    this._followed = null;
   }
 
   _gameIds() {
@@ -51,6 +69,9 @@ export class BoardGameCard extends CardBase {
 
   // A play is counted in the helpers of the game, the ones that are given.
   _savePlay(game) {
+    // A double click is one play.
+    if (Date.now() - (this._savedAt ?? 0) < 1000) return;
+    this._savedAt = Date.now();
     const call = (entity, service, data) => this._hass.callService(entity.split(".")[0], service, data, { entity_id: entity });
     const winner = rankScores(this._config.players, this._scores)[0];
     if (game.playsEntity) call(game.playsEntity, "increment", {});
@@ -161,17 +182,16 @@ export class BoardGameCard extends CardBase {
       .join(" · ");
     const pillTxt = cfg.layout === "table" && selected ? selected.name : this._plural(filtered.length, "game_one", "game_other");
 
-    const header = `<header class="banner${night ? " night" : ""}${cfg.illustration ? "" : " plain"}">
-      ${cfg.illustration ? `${boardGameScene({ layout: cfg.layout, night, uid: this._uid })}<div class="scrim"></div>` : ""}
-      <div class="head">
+    const look = `banner${night ? " night" : ""}${cfg.illustration ? "" : " plain"}`;
+    const art = cfg.illustration ? `${boardGameScene({ layout: cfg.layout, night, uid: this._uid })}<div class="scrim"></div>` : "";
+    const head = `<div class="head">
         <div class="badge">${svgPath(BG_ICONS.dice)}</div>
         <div class="titles">
           <div class="trow"><span class="name">${esc(title)}</span><span class="pill"><span class="dot"></span>${esc(pillTxt)}</span></div>
           <div class="sub">${esc(sub)}</div>
         </div>
       </div>
-      ${this.mini && cfg.zoom ? zoomButton(this.open, (k) => this._t(k)) : ""}
-    </header>`;
+      ${this.mini && cfg.zoom ? zoomButton(this.open, (k) => this._t(k)) : ""}`;
 
     let body = "";
     if (!this.mini || this.open) {
@@ -184,6 +204,6 @@ export class BoardGameCard extends CardBase {
       body = `<div class="body">${inner}</div>`;
     }
 
-    this._fill(dark ? "dark" : "", `${header}${body}`);
+    this._fill(dark ? "dark" : "", { look, art, head, body });
   }
 }

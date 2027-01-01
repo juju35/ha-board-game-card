@@ -54,6 +54,11 @@ const gameOf = (id, name, g) => ({
   lastWinner: g.last_winner || "",
 });
 
+// The scores kept in the browser: what is not a number is left out.
+export function readScores(kept) {
+  return Object.fromEntries(Object.entries(kept && typeof kept === "object" ? kept : {}).filter(([, v]) => Number.isFinite(v)));
+}
+
 export function filterGames(games, { players = null, maxMinutes = null } = {}) {
   return games.filter((g) => {
     if (players != null && (players < (g.minPlayers ?? 1) || players > (g.maxPlayers ?? Infinity))) return false;
