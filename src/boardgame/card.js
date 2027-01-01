@@ -1,20 +1,13 @@
+import { CardBase, esc } from "./base.js";
+import { keepSaved, loadSaved } from "./saved.js";
 import { BG_ICONS, boardGameScene, svgPath, zoomButton } from "./scene.js";
 import { BG_CSS } from "./styles.js";
-import { filterGames, normalizeConfig, normalizeGames, rankScores } from "./model.js";
-import { STRINGS } from "./i18n/strings.js";
+import { filterGames, findGames, normalizeConfig, normalizeGames, rankScores } from "./model.js";
 
-export const bgWords = (h) => STRINGS[h?.language] || STRINGS[h?.language?.split("-")[0]] || STRINGS.en;
+export class BoardGameCard extends CardBase {
+  static prefix = "bg";
+  static css = BG_CSS;
 
-const esc = (v) =>
-  String(v ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-
-let uidSeq = 0;
-
-export class BoardGameCard extends HTMLElement {
   static getStubConfig() {
     return {
       layout: "shelf",
@@ -31,153 +24,63 @@ export class BoardGameCard extends HTMLElement {
     return document.createElement("board-game-card-editor");
   }
 
-  constructor() {
-    super();
-    this.attachShadow({ mode: "open" });
-    this._uid = `bg${++uidSeq}`;
-    this._content = null;
-    this._playersFilter = null;
-    this._maxMinutes = null;
-    this._selectedId = null;
-    this._scores = {};
-    this._extraPlays = {};
-    this.open = false;
+  _normalize(config) {
+    return normalizeConfig(config);
   }
 
-  setConfig(config) {
-    this._config = normalizeConfig(config);
-    this._playersFilter = this._config.default_players;
-    this._maxMinutes = this._config.default_max_minutes;
-    this._content = null;
-    this._hassSig = null;
-    this._gameIds = null;
-    if (this._config.zoom === false) this.open = false;
+  _configured() {
+    const { players, default_players, default_max_minutes } = this._config;
+    this._playersFilter = default_players;
+    this._maxMinutes = default_max_minutes;
+    this._key = `board-game-card:${JSON.stringify(players)}`;
+    this._scores = loadSaved(this._key) ?? {};
+  }
+
+  _gameIds() {
+    return this._config.games.length ? [] : this._discover(findGames);
+  }
+
+  _watched() {
+    return [...this._gameIds(), ...this._config.games.flatMap((g) => [g.plays_entity, g.winner_entity])].filter(Boolean);
+  }
+
+  _setScores(scores) {
+    this._scores = scores;
+    keepSaved(this._key, scores);
+  }
+
+  // A play is counted in the helpers of the game, the ones that are given.
+  _savePlay(game) {
+    const call = (entity, service, data) => this._hass.callService(entity.split(".")[0], service, data, { entity_id: entity });
+    const winner = rankScores(this._config.players, this._scores)[0];
+    if (game.playsEntity) call(game.playsEntity, "increment", {});
+    if (game.winnerEntity && winner?.score) call(game.winnerEntity, "set_value", { value: winner.name });
+    this._setScores({});
+  }
+
+  _act(target) {
+    const button = target.closest("button");
+    if (!button) return;
+    const { players, minutes, game, player, step, random, save, reset } = button.dataset;
+    if (players) this._playersFilter = this._playersFilter === Number(players) ? null : Number(players);
+    else if (minutes) this._maxMinutes = this._maxMinutes === Number(minutes) ? null : Number(minutes);
+    else if (random) {
+      const others = this._filtered.filter((g) => g.id !== this._selected?.id);
+      if (others.length) this._selectedId = others[Math.floor(Math.random() * others.length)].id;
+    } else if (game) this._selectedId = game;
+    else if (player != null) this._setScores({ ...this._scores, [player]: (this._scores[player] ?? 0) + Number(step) });
+    else if (save && this._selected) this._savePlay(this._selected);
+    else if (reset) this._setScores({});
     this._render();
   }
 
-  _gameSources(h) {
-    if (Array.isArray(this._config.games) && this._config.games.length) return [];
-    const now = Date.now();
-    if (!this._gameIds || this._gameReg !== h?.entities || now - this._gameAt >= 5000) {
-      this._gameReg = h?.entities;
-      this._gameAt = now;
-      this._gameIds = Object.keys(h?.states || {}).filter((id) => /(board_game|boardgame|bgg)/i.test(id));
-    }
-    return this._gameIds;
-  }
-
-  set hass(hass) {
-    this._hass = hass;
-    if (!this._config) return;
-    const ids = this._gameSources(hass);
-    const sig = [hass?.language, Boolean(hass?.themes?.darkMode), ...ids.map((id) => hass?.states?.[id])];
-    if (this._hassSig && sig.length === this._hassSig.length && sig.every((v, i) => v === this._hassSig[i])) return;
-    this._hassSig = sig;
-    this._render();
-  }
-
-  get hass() {
-    return this._hass;
+  _facts(g) {
+    const range = [g.minPlayers, g.maxPlayers].filter((v) => v != null).join("–");
+    return [range && `${range} ${this._t("players_short")}`, g.duration != null && `${g.duration} min`].filter(Boolean);
   }
 
   getCardSize() {
     return this.mini && !this.open ? 2 : 5;
-  }
-
-  connectedCallback() {
-    this._render();
-  }
-
-  disconnectedCallback() {
-  }
-
-  _fill(className, html) {
-    const content = `${className}\n${html}`;
-    if (content === this._content) return false;
-    this._content = content;
-    let card = this.shadowRoot.querySelector("ha-card");
-    if (!card) {
-      this.shadowRoot.innerHTML = `<style>${BG_CSS}</style><ha-card class="${className}">${html}</ha-card>`;
-      card = this.shadowRoot.querySelector("ha-card");
-      card.addEventListener("click", (ev) => this._onClick(ev));
-      return true;
-    }
-    card.className = className;
-    card.innerHTML = html;
-    return true;
-  }
-
-  _onClick(ev) {
-    const zoom = ev.target.closest(".zoom");
-    if (zoom) {
-      ev.stopPropagation();
-      this.open = !this.open;
-      this._render();
-      if (ev.detail === 0) this.shadowRoot.querySelector(".zoom")?.focus({ preventScroll: true });
-      return;
-    }
-    const pf = ev.target.closest("[data-players]");
-    if (pf) {
-      const n = Number(pf.dataset.players);
-      this._playersFilter = this._playersFilter === n ? null : n;
-      this._render();
-      return;
-    }
-    const mf = ev.target.closest("[data-minutes]");
-    if (mf) {
-      const m = Number(mf.dataset.minutes);
-      this._maxMinutes = this._maxMinutes === m ? null : m;
-      this._render();
-      return;
-    }
-    if (ev.target.closest("[data-random]")) {
-      const games = filterGames(normalizeGames(this._config, this._hass, this._extraPlays), {
-        players: this._playersFilter,
-        maxMinutes: this._maxMinutes,
-      });
-      if (games.length) {
-        const idx = Math.floor(Date.now() % games.length);
-        this._selectedId = games[idx].id;
-        this._render();
-      }
-      return;
-    }
-    const pick = ev.target.closest("[data-game]");
-    if (pick) {
-      this._selectedId = pick.dataset.game;
-      this._render();
-      return;
-    }
-    const step = ev.target.closest("[data-step]");
-    if (step) {
-      const player = step.dataset.player;
-      const delta = Number(step.dataset.step);
-      this._scores[player] = (this._scores[player] ?? 0) + delta;
-      this._render();
-      return;
-    }
-    if (ev.target.closest("[data-save]")) {
-      const games = normalizeGames(this._config, this._hass, this._extraPlays);
-      const active = games.find((g) => g.id === this._selectedId) || games[0];
-      if (active) {
-        const ranked = rankScores(this._config.players, this._scores);
-        this._extraPlays[active.id] = [{ winner: ranked[0]?.name || "" }, ...(this._extraPlays[active.id] || [])];
-        this._scores = {};
-        this._render();
-      }
-    }
-  }
-
-  _t(key, vars) {
-    const w = bgWords(this._hass);
-    let str = w[key] ?? STRINGS.en[key] ?? key;
-    if (vars) for (const [k, v] of Object.entries(vars)) str = str.replaceAll(`{${k}}`, String(v));
-    return str;
-  }
-
-  _plural(count, oneKey, otherKey) {
-    const rule = new Intl.PluralRules(this._hass?.language || "en").select(count);
-    return this._t(rule === "one" ? oneKey : otherKey, { count });
   }
 
   _shelfBody(filtered, selected) {
@@ -190,8 +93,8 @@ export class BoardGameCard extends HTMLElement {
     const list = `<div class="list">${filtered
       .map(
         (g) => `<button type="button" class="tile tile-btn${selected && g.id === selected.id ? " selected" : ""}" data-game="${esc(g.id)}">
-          <div class="tile-top"><span class="tile-name">${esc(g.name)}</span><span class="sbadge">${g.duration} min</span></div>
-          <div class="tile-sub">${g.minPlayers}–${g.maxPlayers} ${esc(this._t("players_short"))} · ${esc(this._plural(g.plays, "play_one", "play_other"))}${g.lastWinner ? ` · ${esc(this._t("winner"))}: ${esc(g.lastWinner)}` : ""}</div>
+          <div class="tile-top"><span class="tile-name">${esc(g.name)}</span>${g.duration == null ? "" : `<span class="sbadge">${g.duration} min</span>`}</div>
+          <div class="tile-sub">${esc([...this._facts({ ...g, duration: null }), this._plural(g.plays, "play_one", "play_other"), g.lastWinner && `${this._t("winner")}: ${g.lastWinner}`].filter(Boolean).join(" · "))}</div>
         </button>`,
       )
       .join("")}</div>`;
@@ -204,7 +107,7 @@ export class BoardGameCard extends HTMLElement {
       .map(
         (g) => `<button type="button" class="tile tile-btn${selected && g.id === selected.id ? " selected" : ""}" data-game="${esc(g.id)}">
           <div class="tile-name">${esc(g.name)}</div>
-          <div class="tile-sub">${g.minPlayers}–${g.maxPlayers} ${esc(this._t("players_short"))} · ${g.duration} min</div>
+          <div class="tile-sub">${esc(this._facts(g).join(" · "))}</div>
         </button>`,
       )
       .join("")}</div>`;
@@ -227,7 +130,10 @@ export class BoardGameCard extends HTMLElement {
       .join("")}</div>`;
     const save = `<div style="display:flex;justify-content:space-between;align-items:center">
       <span class="tile-sub">${selected ? esc(selected.name) : ""}</span>
-      <button type="button" data-save="1">+ ${esc(this._t("save_play"))}</button>
+      <span class="score-ctrl">
+        ${ranked.some((r) => r.score) ? `<button type="button" data-reset="1">${esc(this._t("reset_scores"))}</button>` : ""}
+        ${selected?.playsEntity || selected?.winnerEntity ? `<button type="button" data-save="1">+ ${esc(this._t("save_play"))}</button>` : ""}
+      </span>
     </div>`;
     return `${rows}${save}`;
   }
@@ -238,9 +144,12 @@ export class BoardGameCard extends HTMLElement {
     const hass = this._hass || { language: "en", states: {}, themes: { darkMode: false } };
     const dark = Boolean(hass.themes?.darkMode);
     const night = cfg.illustration_theme === "auto" ? dark : cfg.illustration_theme === "night";
-    const allGames = normalizeGames(cfg, hass, this._extraPlays);
+    const allGames = normalizeGames(cfg, hass, this._gameIds());
     const filtered = filterGames(allGames, { players: this._playersFilter, maxMinutes: this._maxMinutes });
     const selected = filtered.find((g) => g.id === this._selectedId) || filtered[0] || allGames[0] || null;
+
+    this._filtered = filtered;
+    this._selected = selected;
 
     const title = cfg.title || (cfg.layout === "scoreboard" && selected ? selected.name : this._t("card_title"));
     const sub = [

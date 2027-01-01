@@ -8,54 +8,56 @@ const num = (v) => {
   return Number.isFinite(n) ? n : null;
 };
 
-export function normalizeGames(config = {}, hass = null, extraPlays = {}) {
-  const rawList = Array.isArray(config.games) ? config.games : [];
-  if (rawList.length) {
-    return rawList.map((g, idx) => {
-      const id = g.id || `game-${idx}`;
-      const plays = extraPlays[id] || [];
-      const basePlays = num(g.plays) ?? 0;
-      const lastWinner = plays[0]?.winner || g.last_winner || "";
-      return {
-        id,
-        name: g.name || `Game #${idx + 1}`,
-        minPlayers: num(g.min_players) ?? 2,
-        maxPlayers: num(g.max_players) ?? 4,
-        duration: num(g.duration) ?? 45,
-        plays: basePlays + plays.length,
-        lastWinner,
-      };
-    });
-  }
+const rows = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
 
-  // Optional auto-discovery from Home Assistant entities tagged with board_game / bgg
+const GAME = /(^|[^a-z])(board[ _]?game|bgg)([^a-z]|$)/;
+
+// The sensors that stand for a game, found by their name.
+export function findGames(hass) {
   const states = hass?.states || {};
-  const ids = Object.keys(states).filter((id) => {
-    const reg = hass?.entities?.[id];
-    if (reg?.hidden_by || reg?.entity_category === "config" || reg?.entity_category === "diagnostic") return false;
-    const text = `${id} ${states[id]?.attributes?.friendly_name || ""}`.toLowerCase();
-    return /\b(board_game|boardgame|bgg)\b/.test(text);
-  });
-
-  return ids.map((id) => {
-    const st = states[id];
-    const attrs = st?.attributes || {};
-    return {
-      id,
-      name: attrs.friendly_name || id,
-      minPlayers: num(attrs.min_players) ?? 2,
-      maxPlayers: num(attrs.max_players) ?? 4,
-      duration: num(attrs.duration ?? attrs.playing_time) ?? 45,
-      plays: num(st.state) ?? 0,
-      lastWinner: attrs.last_winner || "",
-    };
+  return Object.keys(states).filter((id) => {
+    if (!id.startsWith("sensor.")) return false;
+    const reg = hass.entities?.[id];
+    if (reg?.hidden || reg?.hidden_by || reg?.entity_category) return false;
+    return GAME.test(`${id} ${states[id].attributes?.friendly_name || ""}`.toLowerCase());
   });
 }
 
+// The games of the options, or the ones found. What is not given (players, duration) stays null.
+export function normalizeGames(config = {}, hass = null, found = null) {
+  const states = hass?.states || {};
+  const written = rows(config.games);
+  if (!written.length) {
+    return (found ?? findGames(hass)).map((id) => {
+      const attrs = states[id]?.attributes || {};
+      return gameOf(id, attrs.friendly_name || id, { ...attrs, duration: attrs.duration ?? attrs.playing_time, plays: states[id]?.state });
+    });
+  }
+  return written.map((g, idx) => {
+    const text = (id) => (states[id] && !["unknown", "unavailable"].includes(states[id].state) ? states[id].state : null);
+    const game = gameOf(String(g.id || `game-${idx}`), g.name || `Game #${idx + 1}`, {
+      ...g,
+      plays: num(text(g.plays_entity)) ?? g.plays,
+      last_winner: text(g.winner_entity) || g.last_winner,
+    });
+    return { ...game, playsEntity: states[g.plays_entity] ? g.plays_entity : null, winnerEntity: states[g.winner_entity] ? g.winner_entity : null };
+  });
+}
+
+const gameOf = (id, name, g) => ({
+  id,
+  name,
+  minPlayers: num(g.min_players),
+  maxPlayers: num(g.max_players),
+  duration: num(g.duration),
+  plays: num(g.plays) ?? 0,
+  lastWinner: g.last_winner || "",
+});
+
 export function filterGames(games, { players = null, maxMinutes = null } = {}) {
   return games.filter((g) => {
-    if (players != null && (players < g.minPlayers || players > g.maxPlayers)) return false;
-    if (maxMinutes != null && g.duration > maxMinutes) return false;
+    if (players != null && (players < (g.minPlayers ?? 1) || players > (g.maxPlayers ?? Infinity))) return false;
+    if (maxMinutes != null && g.duration != null && g.duration > maxMinutes) return false;
     return true;
   });
 }
@@ -67,7 +69,7 @@ export function rankScores(players = [], scores = {}) {
 }
 
 export function normalizeConfig(config = {}) {
-  const players = Array.isArray(config.players) && config.players.length ? config.players : ["Player 1", "Player 2", "Player 3"];
+  const players = Array.isArray(config.players) && config.players.length ? config.players.map(String) : ["Player 1", "Player 2", "Player 3"];
   return {
     layout: LAYOUTS.has(config.layout) ? config.layout : "shelf",
     illustration: config.illustration !== false,
@@ -78,6 +80,6 @@ export function normalizeConfig(config = {}) {
     zoom: config.zoom !== false,
     title: config.title || "",
     players,
-    games: config.games,
+    games: rows(config.games),
   };
 }

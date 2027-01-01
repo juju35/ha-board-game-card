@@ -24,4 +24,5 @@ export default {
   theme_auto: "Automatikus (követi a témát)",
   theme_day: "Nappal",
   theme_night: "Éjszaka",
+  reset_scores: "Nullázás",
 };

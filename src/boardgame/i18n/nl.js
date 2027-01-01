@@ -24,4 +24,5 @@ export default {
   theme_auto: "Automatisch (volgt het thema)",
   theme_day: "Dag",
   theme_night: "Nacht",
+  reset_scores: "Resetten",
 };
