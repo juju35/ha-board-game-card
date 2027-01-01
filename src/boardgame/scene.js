@@ -43,7 +43,7 @@ const drawBoardGame = ({ night, won }) => {
       rect(356, 30, 3, 7, "#cbe3b6")) + place(364, 41, spine(0, 0, 7, 28, "#d98a1f", rect(2.2, -22, 2.4, 15, "#fff1d2")), 1, 9) +
       pawn(380, 41, 0.8, "#7c3aed", "#c4a5fb")) +
     cube(388, 6, flat(390, 41, 45, 8, "#274b6b", "#e9c25e") + flat(392, 33, 41, 7, "#a33e4c", "#f6dcd0") + flat(391, 26, 43, 7.6, "#4f8741", "#f4ead0", disc(428, 22.4, 1.6, "#ffd76a")) +
-      die(396, 9.6, 8.6, five) + die(407, 9.6, 8.6, three, "#c8342c", "#fffdf5")) +
+      `<g class="die">${die(396, 9.6, 8.6, five)}</g>` + `<g class="die red">${die(407, 9.6, 8.6, three, "#c8342c", "#fffdf5")}</g>`) +
     cube(441, 6, spine(484, 41, 6, 29, "#8e5aa6", rect(486, 18, 2, 16, "#eeddf6")) + spine(476, 41, 7, 26, "#2a8a86", sun(479.5, 21, "#d6f3ef") +
       rect(478.4, 27, 2.2, 9, "#d6f3ef"))) +
     cube(335, 45, flat(337, 80, 46, 9, "#7c3aed", "#f1e7ff") + flat(339, 71, 42, 7, "#e0862a", "#fff1d8") + flat(338, 64, 44, 8, "#39424b", "#d7dee3") +

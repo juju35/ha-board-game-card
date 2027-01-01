@@ -102,4 +102,11 @@ button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent);
   .banner .scene { display: none; }
   .grid { grid-template-columns: 1fr; }
 }
+
+/* What moves in the header. « animations: false » stops it too (card-picker.js). */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes dice { 0%, 8% { transform: none; } 14% { transform: translateY(-3.4px) rotate(120deg); } 22% { transform: rotate(270deg); } 26% { transform: translateY(-1.4px) rotate(330deg); } 30%, 100% { transform: rotate(360deg); } }
+  .scene .die { transform-origin: 400.3px 13.9px; animation: dice 6s ease-in-out infinite; }
+  .scene .die.red { transform-origin: 411.3px 13.9px; animation-delay: .35s; }
+}
 `;

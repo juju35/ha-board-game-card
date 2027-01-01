@@ -136,6 +136,7 @@ games:
 | `default_players` | both | — | **YAML only.** Filter on the number of players, already on |
 | `default_max_minutes` | both | — | **YAML only.** Filter on the length, already on |
 | `illustration` | both | `true` | The illustrated header; `false` for a classic header with a round icon |
+| `animations` | both | `true` | The two dice of the shelf roll now and then. `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | both | `auto` | `auto` (night with a dark theme, day with a light theme), `day` or `night` |
 | `zoom` | mini | `true` | Detail button at the top right: unfolds the full card and back (`false` removes it) |
 
@@ -151,6 +152,14 @@ games:
 | `plays`, `last_winner` | — | The same, written by hand |
 
 ## Screenshots
+
+### Animations
+
+The two dice of the shelf roll every 6 s:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-board-game-card/main/screenshots/dice.gif" alt="the two dice of the shelf roll every 6 s, light" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-board-game-card/main/screenshots/dice-dark.gif" alt="the two dice of the shelf roll every 6 s, dark" width="380"> |
 
 ### Board Games
 

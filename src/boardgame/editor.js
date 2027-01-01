@@ -3,6 +3,7 @@ import { words } from "./base.js";
 const EDITOR_DEFAULTS = {
   layout: "shelf",
   illustration: true,
+  animations: true,
   illustration_theme: "auto",
   zoom: true,
 };
@@ -51,6 +52,7 @@ export class BoardGameCardEditor extends HTMLElement {
       { name: "title", selector: { text: {} } },
       select("layout", ["shelf", "table", "scoreboard"], "layout_"),
       { name: "illustration", selector: { boolean: {} } },
+      { name: "animations", selector: { boolean: {} } },
       select("illustration_theme", ["auto", "day", "night"], "theme_"),
       ...(this.mini ? [{ name: "zoom", selector: { boolean: {} } }] : []),
     ];
