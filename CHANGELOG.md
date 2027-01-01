@@ -8,3 +8,4 @@
 - **The scores survive a reload**: they are kept in the browser of the screen.
 - **Plays and winner kept in Home Assistant**, in a counter and a text helper per game.
 - **Visual editor** for both cards, light and dark themes, 22 languages.
+- **A header that follows the games**: the cup stands on the shelf once a play has been recorded.

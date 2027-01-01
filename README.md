@@ -31,6 +31,7 @@ Lovelace card to pick a game from the family collection by player count and time
 - Visual editor for both cards
 - Light and dark themes
 - 22 languages, those of Home Assistant; English is used for the others
+- **A header that follows the games**: the cup stands on the shelf once a play has been recorded
 - No external dependency: the scenes and the icons are drawn in SVG
 
 ### Board Games

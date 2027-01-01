@@ -183,7 +183,7 @@ export class BoardGameCard extends CardBase {
     const pillTxt = cfg.layout === "table" && selected ? selected.name : this._plural(filtered.length, "game_one", "game_other");
 
     const look = `banner${night ? " night" : ""}${cfg.illustration ? "" : " plain"}`;
-    const art = cfg.illustration ? `${boardGameScene({ layout: cfg.layout, night, uid: this._uid })}<div class="scrim"></div>` : "";
+    const art = cfg.illustration ? `${boardGameScene({ night, uid: this._uid, won: allGames.some((g) => g.plays > 0 || g.lastWinner) })}<div class="scrim"></div>` : "";
     const head = `<div class="head">
         <div class="badge">${svgPath(BG_ICONS.dice)}</div>
         <div class="titles">
