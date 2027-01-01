@@ -19,27 +19,43 @@ Lovelace card to pick a game from the family collection by player count and time
 
 [![Open your Home Assistant instance and open a repository inside the Marketplace.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-board-game-card&category=plugin)
 
+| Card | Type | What it shows |
+|---|---|---|
+| Board Games | `custom:board-game-card` | The illustrated header, then one of three layouts: `shelf`, `table`, `scoreboard` |
+| Board Games Mini | `custom:board-game-mini-card` | The header alone; a button unfolds the full card |
+
 ## Features
 
-### Game shelf (`layout: shelf`)
-- **Illustrated shelf header**: game boxes, die and meeple on a wooden floor.
-- **Quick filters**: filter the collection by player count (`2`, `3`, `4`) and max duration (`≤ 30`, `≤ 45`, `≤ 60 min`), or pick one at random.
+- **The scores survive a reload**: they are kept in the browser of the screen
+- **Plays and winner kept in Home Assistant**, in a counter and a text helper per game
+- Visual editor for both cards
+- Light and dark themes
+- 22 languages, those of Home Assistant; English is used for the others
+- No external dependency: the scenes and the icons are drawn in SVG
 
-### Game table (`layout: table`)
-- **Illustrated felt table header**: cards and token on a green felt game board.
-- **Collection grid**: 2-column grid of calm tiles showing player counts and durations.
+### Board Games
 
-### Scoreboard (`layout: scoreboard`)
-- **Illustrated trophy header**: score pad and trophy on an oak surface.
-- **Live score steppers**: increment/decrement player scores (`−1`, `+1`, `+5`) and save the play winner.
+- **Game shelf (`shelf`)**: The games that fit the players and the time you have, and a random pick.
+- **Game table (`table`)**: The shelf as tiles, the game chosen in the header.
+- **Scoreboard (`scoreboard`)**: The scores of the players, the leader first.
 
-### Mini card (`custom:board-game-mini-card`)
-- Compact 90 px illustrated banner stopping on the ground bar, with a top-right detail button (`mdi:arrow-expand` / `mdi:arrow-collapse`) to toggle the full card.
+### Board Games Mini
+
+- The same header, alone, 90 px high
+- A detail button that unfolds the full card, and folds it back
+
+## Supported integrations
+
+| Integration | What the cards read |
+|---|---|
+| [Counter](https://www.home-assistant.io/integrations/counter/) | Plays of a game, raised by one by the **Save play** button |
+| [Text helper](https://www.home-assistant.io/integrations/input_text/) | Last winner of a game, written by the same button |
+| Sensors of a [BoardGameGeek](https://github.com/topics/boardgamegeek) integration | Games found by themselves when no `games` are written: the state is the number of plays, with `min_players`, `max_players` and `playing_time` as attributes |
 
 ## Prerequisites
 
-- Home Assistant `2024.8.0` or newer.
-- A `games` list in YAML or Home Assistant entities matching `board_game` / `bgg`.
+- Home Assistant 2024.8.0 or newer.
+- Nothing else is required: the games are written in the options. The **Save play** button needs a counter or a text helper on the game.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
@@ -69,9 +85,15 @@ Or manually:
 
 ### Visual editor
 
-Both `custom:board-game-card` and `custom:board-game-mini-card` include a full visual editor. Lists (`games`, `players`) are configured in YAML only.
+Both cards have a visual editor. The options marked **YAML only** below are written in the code editor.
 
-### YAML example
+### Minimal
+
+```yaml
+type: custom:board-game-card
+```
+
+### Full example
 
 ```yaml
 type: custom:board-game-card
@@ -85,50 +107,85 @@ games:
     min_players: 2
     max_players: 4
     duration: 35
-    plays: 4
+    plays_entity: counter.azul_plays
+    winner_entity: input_text.azul_winner
+  - name: 7 Wonders
+    min_players: 3
+    max_players: 7
+    duration: 40
+    plays: 6
+    last_winner: Sam
+  - name: Catan
+    min_players: 3
+    max_players: 4
+    duration: 75
+    plays: 3
     last_winner: Alex
 ```
 
-### Options
+### Options reference
 
-| Option | Type | Default | Editor | Description |
-|---|---|---|---|---|
-| `title` | string | Auto | both | Custom header title |
-| `layout` | string | `shelf` | both | Card layout: `shelf`, `table` or `scoreboard` |
-| `illustration` | boolean | `true` | both | Show the 90 px illustrated header |
-| `illustration_theme` | string | `auto` | both | `auto` (follows HA theme), `day` or `night` |
-| `zoom` | boolean | `true` | mini | Show the detail button on `custom:board-game-mini-card` |
-| `players` | list | — | YAML only | Household player names for the scoreboard |
-| `games` | list | — | YAML only | Game entries (`name`, `min_players`, `max_players`, `duration`, `plays`, `last_winner`) |
+| Option | Card | Default | Description |
+|---|---|---|---|
+| `title` | both | `Board Games` | Title of the card |
+| `layout` | both | `shelf` | `shelf`, `table` or `scoreboard` |
+| `players` | both | `Player 1` to `Player 3` | **YAML only.** Names on the scoreboard |
+| `games` | both | Auto | **YAML only.** The games (see below) |
+| `default_players` | both | — | **YAML only.** Filter on the number of players, already on |
+| `default_max_minutes` | both | — | **YAML only.** Filter on the length, already on |
+| `illustration` | both | `true` | The illustrated header; `false` for a classic header with a round icon |
+| `illustration_theme` | both | `auto` | `auto` (night with a dark theme, day with a light theme), `day` or `night` |
+| `zoom` | mini | `true` | Detail button at the top right: unfolds the full card and back (`false` removes it) |
+
+### Keys of a game (`games`)
+
+| Key | Default | Description |
+|---|---|---|
+| `name` | — | Name |
+| `min_players`, `max_players` | — | Players it is made for |
+| `duration` | — | Minutes |
+| `plays_entity` | — | The counter of the plays |
+| `winner_entity` | — | The text helper of the last winner |
+| `plays`, `last_winner` | — | The same, written by hand |
 
 ## Screenshots
 
+### Board Games
+
 | Light | Dark |
 |---|---|
-| <img src="screenshots/shelf.png" alt="Shelf layout (light)" width="380"> | <img src="screenshots/shelf-dark.png" alt="Shelf layout (dark)" width="380"> |
-| <img src="screenshots/table.png" alt="Table layout (light)" width="380"> | <img src="screenshots/table-dark.png" alt="Table layout (dark)" width="380"> |
-| <img src="screenshots/scoreboard.png" alt="Scoreboard layout (light)" width="380"> | <img src="screenshots/scoreboard-dark.png" alt="Scoreboard layout (dark)" width="380"> |
-| <img src="screenshots/mini.png" alt="Mini card (light)" width="380"> | <img src="screenshots/mini-dark.png" alt="Mini card (dark)" width="380"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-board-game-card/main/screenshots/shelf.png" alt="Board Games, game shelf, light" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-board-game-card/main/screenshots/shelf-dark.png" alt="Board Games, game shelf, dark" width="380"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-board-game-card/main/screenshots/table.png" alt="Board Games, game table, light" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-board-game-card/main/screenshots/table-dark.png" alt="Board Games, game table, dark" width="380"> |
+| <img src="https://raw.githubusercontent.com/juju35/ha-board-game-card/main/screenshots/scoreboard.png" alt="Board Games, scoreboard, light" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-board-game-card/main/screenshots/scoreboard-dark.png" alt="Board Games, scoreboard, dark" width="380"> |
+
+### Board Games Mini
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-board-game-card/main/screenshots/mini.png" alt="Board Games Mini, light" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-board-game-card/main/screenshots/mini-dark.png" alt="Board Games Mini, dark" width="380"> |
 
 ## How it works
 
-The card filters configured or discovered games by player count and available minutes, lets you pick one at random, and ranks live player scores in the scoreboard layout.
+Saving a play raises the counter of the game and writes the name of the highest score as the winner, then the scores start again. At zero everywhere, the play counts without a winner.
+
+The card is redrawn only when something it shows has changed: the other updates of Home Assistant cost nothing, and the page never scrolls by itself.
 
 ## Development
 
 ```bash
-npm install
+npm ci
+npm run build
 npm run check
 npm test
 ```
 
-Frontend modules live in `src/boardgame/`, assembled by `scripts/bundle.mjs`, split by language via `scripts/i18n-split.mjs` and minified with `scripts/minify.mjs` (`esbuild`).
+The screenshots are rendered by the **Screenshots** workflow (`npm run screenshots`): do not commit them by hand.
 
 ### Releasing
 
-1. Update the version in `package.json`, run `npm install` and add the `## X.Y.Z - YYYY-MM-DD` section to `CHANGELOG.md`.
-2. Merge the bump PR into `main`.
-3. Run the **Release** workflow manually (`Actions → Release → Run workflow`).
+1. Bump `version` in `package.json` and run `npm install` for `package-lock.json`
+2. Add a `## <version> - <date>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-board-game-card/blob/main/CHANGELOG.md)
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`)
 
 ## Translations
 
