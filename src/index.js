@@ -1,0 +1,12 @@
+import "./card-picker.js";
+import "./boardgame/i18n/strings.js";
+import "./boardgame/base.js";
+import "./boardgame/saved.js";
+import "./boardgame/model.js";
+import "./boardgame/styles.js";
+import "./boardgame/scene-kit.js";
+import "./boardgame/scene.js";
+import "./boardgame/card.js";
+import "./boardgame/mini.js";
+import "./boardgame/editor.js";
+import "./boardgame/register.js";
