@@ -55,3 +55,8 @@ test("the ground bar keeps one plain colour: the veil behind the title stops abo
   const veil = mod.BG_CSS.match(/\.banner \.scrim \{([^}]*)\}/)[1];
   assert.match(veil, /inset: 0 0 8px;/);
 });
+
+test("the two dice roll", () => {
+  const scene = (state) => boardGameScene({ night: false, uid: "t1", ...state });
+  assert.equal(scene({ won: false }).split('class="die').length - 1, 2);
+});
