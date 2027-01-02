@@ -24,3 +24,16 @@ test("ranks scores descending and normalizes config", () => {
   assert.equal(cfg.layout, "shelf");
   assert.equal(cfg.players.length, 3);
 });
+
+test("editing the configuration invalidates discovery immediately", () => {
+  const card = Object.create(mod.BoardGameCard.prototype);
+  card._render = () => {};
+  const hass = { entities: {}, states: {} };
+  card.setConfig({});
+  card.hass = hass;
+  const before = card._watched();
+  card.setConfig({ title: "Updated" });
+  card.hass = hass;
+  assert.deepEqual(card._watched(), before);
+  assert.ok(card._foundAt > 0);
+});
