@@ -177,7 +177,7 @@ The two dice of the shelf roll every 6 s:
 
 ## How it works
 
-Saving a play raises the counter of the game and writes the name of the highest score as the winner, then the scores start again. At zero everywhere, the play counts without a winner.
+Saving a play raises the counter of the game and writes the name of the highest score as the winner, then the scores start again. A tie for first place or an all-zero scoreboard counts as a play without changing the last winner.
 
 The card is redrawn only when something it shows has changed: the other updates of Home Assistant cost nothing, and the page never scrolls by itself.
 

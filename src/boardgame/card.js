@@ -73,9 +73,10 @@ export class BoardGameCard extends CardBase {
     if (Date.now() - (this._savedAt ?? 0) < 1000) return;
     this._savedAt = Date.now();
     const call = (entity, service, data) => this._hass.callService(entity.split(".")[0], service, data, { entity_id: entity });
-    const winner = rankScores(this._config.players, this._scores)[0];
+    const [winner, runnerUp] = rankScores(this._config.players, this._scores);
+    const uniqueWinner = winner && winner.score !== runnerUp?.score && (winner.score !== 0 || runnerUp);
     if (game.playsEntity) call(game.playsEntity, "increment", {});
-    if (game.winnerEntity && winner?.score) call(game.winnerEntity, "set_value", { value: winner.name });
+    if (game.winnerEntity && uniqueWinner) call(game.winnerEntity, "set_value", { value: winner.name });
     this._setScores({});
   }
 
