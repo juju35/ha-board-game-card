@@ -1,6 +1,6 @@
 {
   "name": "ha-board-game-card",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Lovelace card for board games in Home Assistant: pick a game by players and time available, then record the scores",
   "repository": {
     "type": "git",

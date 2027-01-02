@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 - 2027-01-02
 
 ### Fixes
 - A tie for the first place counts the play without naming a winner; zero wins over a negative score
