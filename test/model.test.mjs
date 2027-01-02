@@ -24,3 +24,29 @@ test("ranks scores descending and normalizes config", () => {
   assert.equal(cfg.layout, "shelf");
   assert.equal(cfg.players.length, 3);
 });
+
+test("editing the configuration invalidates discovery immediately", () => {
+  const card = Object.create(mod.BoardGameCard.prototype);
+  card._render = () => {};
+  const hass = { entities: {}, states: {} };
+  card.setConfig({});
+  card.hass = hass;
+  const before = card._watched();
+  card.setConfig({ title: "Updated" });
+  card.hass = hass;
+  assert.deepEqual(card._watched(), before);
+  assert.ok(card._foundAt > 0);
+});
+
+test("a tie has no winner, but zero beats a negative score", () => {
+  const calls = [];
+  const save = (scores) => mod.BoardGameCard.prototype._savePlay.call({
+    _config: { players: ["Alex", "Sam"] },
+    _scores: scores,
+    _hass: { callService: (_domain, service, data) => calls.push([service, data]) },
+    _setScores() {},
+  }, { playsEntity: "counter.game", winnerEntity: "input_text.winner" });
+  save({ Alex: 2, Sam: 2 });
+  save({ Alex: 0, Sam: -1 });
+  assert.deepEqual(calls, [["increment", {}], ["increment", {}], ["set_value", { value: "Alex" }]]);
+});

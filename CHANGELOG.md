@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 - 2027-01-02
+
+### Fixes
+- A tie for the first place counts the play without naming a winner; zero wins over a negative score
+- After a change in the editor, the card no longer stays empty for a few seconds
+
 ## 1.1.0 - 2027-01-01
 
 ### Features
